@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f8a65">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="KAIH">
+  <title>KAIH - Jurnal 7 Kebiasaan Anak Indonesia Hebat</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <script src="./pwa-config.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #eef6ff;
+    }
+
+    #gasFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #eef6ff;
+    }
+
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: linear-gradient(135deg, #eef6ff, #f8fbff);
+      z-index: 20;
+      transition: opacity .25s ease;
+    }
+
+    #splashScreen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .splash-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      box-shadow: 0 10px 25px rgba(15, 138, 101, .2);
+      object-fit: contain;
+      background: #ffffff;
+    }
+
+    .splash-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid #cbd5e1;
+      border-top-color: #0f8a65;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Popup Install PWA (menyerupai dialog pasang aplikasi) */
+    #installOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, .48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    #installOverlay.open {
+      display: flex;
+    }
+
+    .install-card {
+      width: 100%;
+      max-width: 390px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 26px 22px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .28);
+      animation: popIn .22s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(.94); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .install-logo-wrap {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, .08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      overflow: hidden;
+    }
+
+    .install-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+
+    .install-title {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .install-desc {
+      margin: 0 0 20px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #475569;
+    }
+
+    .btn-install-primary {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: #0f8a65;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 18px rgba(15, 138, 101, .28);
+      transition: background .15s ease;
+    }
+
+    .btn-install-primary:hover {
+      background: #0c7253;
+    }
+
+    .btn-install-secondary {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #475569;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-install-secondary:hover {
+      background: #f8fafc;
+    }
+
+    #manualGuideBox {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      text-align: left;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #334155;
+    }
+
+    /* Setup notice if gasWebAppUrl hasn't been configured yet */
+    #setupNotice {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #eef6ff, #f8fbff);
+    }
+
+    .setup-card {
+      width: 100%;
+      max-width: 520px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 15px 40px rgba(15, 23, 42, .12);
+    }
+
+    .setup-card code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="splashScreen">
+    <img id="splashIcon" class="splash-icon" src="./icons/icon-192.png" alt="Logo KAIH">
+    <div class="splash-spinner"></div>
+    <div style="font-size:13px;color:#64748b;font-weight:600;">Memuat aplikasi...</div>
+  </div>
+
+  <iframe
+    id="gasFrame"
+    title="Aplikasi KAIH"
+    allow="geolocation *; clipboard-write *; fullscreen *"
+    referrerpolicy="no-referrer-when-downgrade"
+  ></iframe>
+
+  <div id="installOverlay" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="install-card">
+      <div class="install-logo-wrap">
+        <img id="installModalIcon" src="./icons/icon-192.png" alt="Ikon Aplikasi">
+      </div>
+      <h2 id="installModalTitle" class="install-title">Pasang KAIH</h2>
+      <p id="installModalDesc" class="install-desc">
+        Pasang aplikasi ini di layar utama HP Anda agar akses lebih cepat, full-screen, dan lebih praktis.
+      </p>
+      <button id="btnConfirmInstall" type="button" class="btn-install-primary" onclick="triggerNativeInstall()">
+        📲 Instal Aplikasi Sekarang
+      </button>
+      <button type="button" class="btn-install-secondary" onclick="dismissInstallPopup()">
+        Nanti Saja
+      </button>
+      <div id="manualGuideBox"></div>
+    </div>
+  </div>
+
+  <div id="setupNotice">
+    <div class="setup-card">
+      <h2 style="margin:0 0 8px;color:#0f172a;">⚙️ Pengaturan URL Google Apps Script</h2>
+      <p style="margin:0 0 12px;font-size:14px;color:#475569;line-height:1.6;">
+        Wrapper PWA GitHub Pages sudah siap, tetapi URL Web App Google Apps Script (<code>/exec</code>) belum diisi pada file <code>pwa-config.js</code>.
+      </p>
+      <ol style="margin:0 0 14px;padding-left:20px;font-size:13.5px;color:#334155;line-height:1.7;">
+        <li>Buka file <code>pwa-config.js</code> di repositori GitHub Anda.</li>
+        <li>Ganti <code>PASTE_URL_WEB_APP_GAS_ANDA_DISINI</code> dengan URL deployment Web App GAS Anda (akhiran <code>/exec</code>).</li>
+        <li>Commit &amp; push ke GitHub Pages.</li>
+      </ol>
+      <div style="font-size:12.5px;color:#64748b;">
+        Atau uji sementara dengan menambahkan parameter <code>?gas=https://script.google.com/macros/s/.../exec</code> pada URL.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const cfg = window.KAIH_PWA_CONFIG || {};
+      const params = new URLSearchParams(window.location.search);
+      const paramGas = (params.get('gas') || '').trim();
+      const rawUrl = (paramGas || cfg.gasWebAppUrl || '').trim();
+      const isValidGas = /^https:\/\/script\.google\.com\//i.test(rawUrl);
+
+      const frame = document.getElementById('gasFrame');
+      const splash = document.getElementById('splashScreen');
+      const setupNotice = document.getElementById('setupNotice');
+      const overlay = document.getElementById('installOverlay');
+      const titleEl = document.getElementById('installModalTitle');
+      const descEl = document.getElementById('installModalDesc');
+      const iconEl = document.getElementById('installModalIcon');
+      const splashIconEl = document.getElementById('splashIcon');
+      const manualBox = document.getElementById('manualGuideBox');
+
+      let deferredPrompt = null;
+
+      function isStandaloneMode() {
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+               window.navigator.standalone === true;
+      }
+
+      if (cfg.appName) {
+        titleEl.textContent = 'Pasang ' + cfg.appName;
+      }
+      if (cfg.installSubtitle) {
+        descEl.textContent = cfg.installSubtitle;
+      }
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      }
+
+      if (!isValidGas) {
+        splash.classList.add('hidden');
+        setupNotice.style.display = 'flex';
+        return;
+      }
+
+      frame.addEventListener('load', function () {
+        splash.classList.add('hidden');
+      });
+      frame.src = rawUrl;
+
+      // Fallback tutup splash jika load event iframe tertunda
+      setTimeout(function () {
+        splash.classList.add('hidden');
+      }, 4500);
+
+      // Ambil logo sekolah & judul terbaru dari GAS branding endpoint
+      try {
+        const sep = rawUrl.indexOf('?') === -1 ? '?' : '&';
+        fetch(rawUrl + sep + 'api=1&action=system.branding')
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            const b = res && res.data ? res.data : res;
+            if (!b) return;
+            if (b.login_judul) {
+              titleEl.textContent = 'Pasang ' + b.login_judul;
+              document.title = b.login_judul + (b.login_subjudul ? ' - ' + b.login_subjudul : '');
+            }
+            if (b.logo_sekolah && b.logo_sekolah.indexOf('data:image/') === 0) {
+              iconEl.src = b.logo_sekolah;
+              splashIconEl.src = b.logo_sekolah;
+            }
+          })
+          .catch(function () {});
+      } catch (_) {}
+
+      function openInstallPopup() {
+        if (isStandaloneMode()) return;
+        manualBox.style.display = 'none';
+        overlay.classList.add('open');
+      }
+
+      window.dismissInstallPopup = function () {
+        overlay.classList.remove('open');
+        try { sessionStorage.setItem('KAIH_PWA_DISMISSED', '1'); } catch (_) {}
+      };
+
+      window.triggerNativeInstall = function () {
+        if (deferredPrompt && typeof deferredPrompt.prompt === 'function') {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function (choice) {
+            deferredPrompt = null;
+            if (choice && choice.outcome === 'accepted') {
+              overlay.classList.remove('open');
+            }
+          });
+          return;
+        }
+
+        const ua = navigator.userAgent || '';
+        const isIos = /iPhone|iPad|iPod/i.test(ua);
+        if (isIos) {
+          manualBox.innerHTML =
+            '<strong>Cara Pasang di iPhone / iPad (Safari):</strong><br>' +
+            '1. Ketuk ikon <strong>Bagikan (Share)</strong> di bawah layar Safari.<br>' +
+            '2. Pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.<br>' +
+            '3. Ketuk <strong>Tambah</strong>.';
+        } else {
+          manualBox.innerHTML =
+            '<strong>Cara Pasang di HP Android / Chrome:</strong><br>' +
+            '1. Ketuk ikon menu <strong>⋮</strong> di pojok kanan atas browser Chrome.<br>' +
+            '2. Pilih <strong>Tambahkan ke layar utama</strong> atau <strong>Instal aplikasi</strong>.<br>' +
+            '3. Ketuk <strong>Instal / Tambahkan</strong>.';
+        }
+        manualBox.style.display = 'block';
+      };
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!isStandaloneMode()) {
+          let dismissed = false;
+          try { dismissed = sessionStorage.getItem('KAIH_PWA_DISMISSED') === '1'; } catch (_) {}
+          if (!dismissed) {
+            setTimeout(openInstallPopup, 600);
+          }
+        }
+      });
+
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        overlay.classList.remove('open');
+      });
+
+      // Terima permintaan pasang aplikasi dari tombol di dalam iframe GAS (Index.txt)
+      window.addEventListener('message', function (event) {
+        if (!event || !event.data) return;
+        if (event.data.type === 'KAIH_PING_PWA' && event.source && typeof event.source.postMessage === 'function') {
+          event.source.postMessage({ type: 'KAIH_PWA_HOST_READY', standalone: isStandaloneMode() }, '*');
+          return;
+        }
+        if (event.data.type === 'KAIH_INSTALL_PWA') {
+          openInstallPopup();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
