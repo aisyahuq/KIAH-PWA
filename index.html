@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-title" content="KAIH">
   <title>KAIH - Jurnal 7 Kebiasaan Anak Indonesia Hebat</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link id="pwaFavicon" rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link id="pwaAppleIcon" rel="apple-touch-icon" href="./icons/icon-192.png">
   <script src="./pwa-config.js"></script>
   <style>
     * {
@@ -44,10 +44,12 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      background: linear-gradient(135deg, #eef6ff, #f8fbff);
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at 22% 20%, rgba(16, 185, 129, .28) 0%, transparent 48%),
+                  linear-gradient(135deg, #064e3b 0%, #0f766e 52%, #042f2e 100%);
       z-index: 20;
-      transition: opacity .25s ease;
+      transition: opacity .35s ease;
     }
 
     #splashScreen.hidden {
@@ -55,22 +57,57 @@
       pointer-events: none;
     }
 
+    .splash-icon-wrap {
+      width: 82px;
+      height: 82px;
+      border-radius: 22px;
+      padding: 8px;
+      background: rgba(255, 255, 255, .96);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, .28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      animation: splashFloat 2.4s ease-in-out infinite;
+    }
+
     .splash-icon {
-      width: 72px;
-      height: 72px;
-      border-radius: 18px;
-      box-shadow: 0 10px 25px rgba(15, 138, 101, .2);
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
       object-fit: contain;
-      background: #ffffff;
+      display: block;
     }
 
     .splash-spinner {
-      width: 28px;
-      height: 28px;
-      border: 3px solid #cbd5e1;
-      border-top-color: #0f8a65;
+      width: 34px;
+      height: 34px;
+      border: 3.5px solid rgba(255, 255, 255, .22);
+      border-top-color: #facc15;
       border-radius: 50%;
-      animation: spin .8s linear infinite;
+      animation: spin .85s linear infinite;
+      margin-bottom: 14px;
+    }
+
+    .splash-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: .2px;
+      line-height: 1.3;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, .22);
+    }
+
+    .splash-subtitle {
+      margin-top: 6px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: rgba(236, 253, 245, .86);
+    }
+
+    @keyframes splashFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
     }
 
     @keyframes spin {
@@ -231,9 +268,12 @@
 <body>
 
   <div id="splashScreen">
-    <img id="splashIcon" class="splash-icon" src="./icons/icon-192.png" alt="Logo KAIH">
+    <div class="splash-icon-wrap">
+      <img id="splashIcon" class="splash-icon" src="./icons/icon-192.png" alt="Logo KAIH">
+    </div>
     <div class="splash-spinner"></div>
-    <div style="font-size:13px;color:#64748b;font-weight:600;">Memuat aplikasi...</div>
+    <div id="splashTitle" class="splash-title">KAIH</div>
+    <div id="splashSubtitle" class="splash-subtitle">Menghubungkan ke server Google Apps Script...</div>
   </div>
 
   <iframe
@@ -295,6 +335,9 @@
       const descEl = document.getElementById('installModalDesc');
       const iconEl = document.getElementById('installModalIcon');
       const splashIconEl = document.getElementById('splashIcon');
+      const splashTitleEl = document.getElementById('splashTitle');
+      const faviconEl = document.getElementById('pwaFavicon');
+      const appleIconEl = document.getElementById('pwaAppleIcon');
       const manualBox = document.getElementById('manualGuideBox');
 
       let deferredPrompt = null;
@@ -304,12 +347,41 @@
                window.navigator.standalone === true;
       }
 
+      function applyBranding(b) {
+        if (!b) return;
+        const judul = String(b.login_judul || '').trim();
+        const subjudul = String(b.login_subjudul || '').trim();
+        const namaSekolah = String(b.nama_sekolah || '').trim();
+        const splashHeading = namaSekolah || judul;
+        if (judul) {
+          titleEl.textContent = 'Pasang ' + judul;
+          document.title = judul + (subjudul ? ' - ' + subjudul : '');
+        }
+        if (splashHeading && splashTitleEl) {
+          splashTitleEl.textContent = splashHeading;
+        }
+        if (b.logo_sekolah && b.logo_sekolah.indexOf('data:image/') === 0) {
+          iconEl.src = b.logo_sekolah;
+          splashIconEl.src = b.logo_sekolah;
+          if (faviconEl) faviconEl.href = b.logo_sekolah;
+          if (appleIconEl) appleIconEl.href = b.logo_sekolah;
+        }
+      }
+
       if (cfg.appName) {
         titleEl.textContent = 'Pasang ' + cfg.appName;
+        if (splashTitleEl) splashTitleEl.textContent = cfg.appName;
       }
       if (cfg.installSubtitle) {
         descEl.textContent = cfg.installSubtitle;
       }
+
+      try {
+        const cachedBranding = localStorage.getItem('KAIH_CACHED_BRANDING');
+        if (cachedBranding) {
+          applyBranding(JSON.parse(cachedBranding));
+        }
+      } catch (_) {}
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(function () {});
@@ -322,7 +394,9 @@
       }
 
       frame.addEventListener('load', function () {
-        splash.classList.add('hidden');
+        setTimeout(function () {
+          splash.classList.add('hidden');
+        }, 250);
       });
       frame.src = rawUrl;
 
@@ -339,14 +413,8 @@
           .then(function (res) {
             const b = res && res.data ? res.data : res;
             if (!b) return;
-            if (b.login_judul) {
-              titleEl.textContent = 'Pasang ' + b.login_judul;
-              document.title = b.login_judul + (b.login_subjudul ? ' - ' + b.login_subjudul : '');
-            }
-            if (b.logo_sekolah && b.logo_sekolah.indexOf('data:image/') === 0) {
-              iconEl.src = b.logo_sekolah;
-              splashIconEl.src = b.logo_sekolah;
-            }
+            applyBranding(b);
+            try { localStorage.setItem('KAIH_CACHED_BRANDING', JSON.stringify(b)); } catch (_) {}
           })
           .catch(function () {});
       } catch (_) {}
